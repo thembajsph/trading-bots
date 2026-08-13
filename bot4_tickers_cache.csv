@@ -1,0 +1,750 @@
+Symbol,Sector
+MMM,Index - S&P 500
+AOS,Index - S&P 500
+ABT,Index - S&P 500
+ABBV,Index - S&P 500
+ACN,Index - S&P 500
+ADBE,Index - NASDAQ-100
+AMD,Index - NASDAQ-100
+AES,Index - S&P 500
+AFL,Index - S&P 500
+A,Index - S&P 500
+APD,Index - S&P 500
+ABNB,Index - NASDAQ-100
+AKAM,Index - NASDAQ-100
+ALB,Index - S&P 500
+ARE,Index - S&P 500
+ALGN,Index - NASDAQ-100
+ALLE,Index - S&P 500
+LNT,Index - S&P 500
+ALL,Index - S&P 500
+GOOGL,Index - NASDAQ-100
+GOOG,Index - NASDAQ-100
+MO,Index - S&P 500
+AMZN,Index - NASDAQ-100
+AMCR,Index - S&P 500
+AEE,Index - S&P 500
+AEP,Index - NASDAQ-100
+AXP,Index - S&P 500
+AIG,Index - S&P 500
+AMT,Index - S&P 500
+AWK,Index - S&P 500
+AMP,Index - S&P 500
+AME,Index - S&P 500
+AMGN,Index - NASDAQ-100
+APH,Index - S&P 500
+ADI,Index - NASDAQ-100
+AON,Index - S&P 500
+APA,Index - S&P 500
+APO,Index - S&P 500
+AAPL,Index - NASDAQ-100
+AMAT,Index - NASDAQ-100
+APP,Index - NASDAQ-100
+APTV,Index - S&P 500
+ACGL,Index - S&P 500
+ADM,Index - S&P 500
+ARES,Index - S&P 500
+ANET,Index - S&P 500
+AJG,Index - S&P 500
+AIZ,Index - S&P 500
+T,Index - S&P 500
+ATO,Index - S&P 500
+ADSK,Index - NASDAQ-100
+ADP,Index - NASDAQ-100
+AZO,Index - S&P 500
+AVB,Index - S&P 500
+AVY,Index - S&P 500
+AXON,Index - NASDAQ-100
+BKR,Index - NASDAQ-100
+BALL,Index - S&P 500
+BAC,Index - S&P 500
+BAX,Index - S&P 500
+BDX,Index - S&P 500
+BBY,Index - S&P 500
+TECH,Index - S&P 500
+BIIB,Index - S&P 500
+BLK,Index - S&P 500
+BX,Index - S&P 500
+XYZ,Index - S&P 500
+BK,Index - S&P 500
+BA,Index - S&P 500
+BKNG,Index - NASDAQ-100
+BSX,Index - S&P 500
+BMY,Index - S&P 500
+AVGO,Index - NASDAQ-100
+BR,Index - S&P 500
+BRO,Index - S&P 500
+BLDR,Index - S&P 500
+BG,Index - S&P 500
+BXP,Index - S&P 500
+CHRW,Index - S&P 500
+CDNS,Index - NASDAQ-100
+CPT,Index - S&P 500
+CPB,Index - S&P 500
+COF,Index - S&P 500
+CAH,Index - S&P 500
+CCL,Index - S&P 500
+CARR,Index - S&P 500
+CVNA,Index - S&P 500
+CAT,Index - S&P 500
+CBOE,Index - S&P 500
+CBRE,Index - S&P 500
+CDW,Index - NASDAQ-100
+COR,Index - S&P 500
+CNC,Index - S&P 500
+CNP,Index - S&P 500
+CF,Index - S&P 500
+CRL,Index - S&P 500
+SCHW,Index - S&P 500
+CHTR,Index - NASDAQ-100
+CVX,Index - S&P 500
+CMG,Index - S&P 500
+CB,Index - S&P 500
+CHD,Index - S&P 500
+CIEN,Index - S&P 500
+CI,Index - S&P 500
+CINF,Index - S&P 500
+CTAS,Index - NASDAQ-100
+CSCO,Index - NASDAQ-100
+C,Index - S&P 500
+CFG,Index - S&P 500
+CLX,Index - S&P 500
+CME,Index - S&P 500
+CMS,Index - S&P 500
+KO,Index - S&P 500
+CTSH,Index - NASDAQ-100
+COIN,Index - S&P 500
+CL,Index - S&P 500
+CMCSA,Index - NASDAQ-100
+FIX,Index - S&P 500
+CAG,Index - S&P 500
+COP,Index - S&P 500
+ED,Index - S&P 500
+STZ,Index - S&P 500
+CEG,Index - NASDAQ-100
+COO,Index - S&P 500
+CPRT,Index - NASDAQ-100
+GLW,Index - S&P 500
+CPAY,Index - S&P 500
+CTVA,Index - S&P 500
+CSGP,Index - NASDAQ-100
+COST,Index - NASDAQ-100
+CTRA,Index - S&P 500
+CRH,Index - S&P 500
+CRWD,Index - NASDAQ-100
+CCI,Index - S&P 500
+CSX,Index - NASDAQ-100
+CMI,Index - S&P 500
+CVS,Index - S&P 500
+DHR,Index - S&P 500
+DRI,Index - S&P 500
+DDOG,Index - NASDAQ-100
+DVA,Index - S&P 500
+DECK,Index - S&P 500
+DE,Index - S&P 500
+DELL,Index - S&P 500
+DAL,Index - S&P 500
+DVN,Index - S&P 500
+DXCM,Index - NASDAQ-100
+FANG,Index - NASDAQ-100
+DLR,Index - S&P 500
+DG,Index - S&P 500
+DLTR,Index - NASDAQ-100
+D,Index - S&P 500
+DPZ,Index - S&P 500
+DASH,Index - NASDAQ-100
+DOV,Index - S&P 500
+DOW,Index - S&P 500
+DHI,Index - S&P 500
+DTE,Index - S&P 500
+DUK,Index - S&P 500
+DD,Index - S&P 500
+ETN,Index - S&P 500
+EBAY,Index - S&P 500
+ECL,Index - S&P 500
+EIX,Index - S&P 500
+EW,Index - S&P 500
+EA,Index - NASDAQ-100
+ELV,Index - S&P 500
+EME,Index - S&P 500
+EMR,Index - S&P 500
+ETR,Index - S&P 500
+EOG,Index - S&P 500
+EPAM,Index - S&P 500
+EQT,Index - S&P 500
+EFX,Index - S&P 500
+EQIX,Index - NASDAQ-100
+EQR,Index - S&P 500
+ERIE,Index - S&P 500
+ESS,Index - S&P 500
+EL,Index - S&P 500
+EG,Index - S&P 500
+EVRG,Index - S&P 500
+ES,Index - S&P 500
+EXC,Index - NASDAQ-100
+EXE,Index - S&P 500
+EXPE,Index - NASDAQ-100
+EXPD,Index - S&P 500
+EXR,Index - S&P 500
+XOM,Index - S&P 500
+FFIV,Index - NASDAQ-100
+FDS,Index - S&P 500
+FICO,Index - S&P 500
+FAST,Index - NASDAQ-100
+FRT,Index - S&P 500
+FDX,Index - S&P 500
+FIS,Index - S&P 500
+FITB,Index - S&P 500
+FSLR,Index - NASDAQ-100
+FE,Index - S&P 500
+FISV,Index - S&P 500
+F,Index - S&P 500
+FTNT,Index - NASDAQ-100
+FTV,Index - S&P 500
+FOXA,Index - NASDAQ-100
+FOX,Index - NASDAQ-100
+BEN,Index - S&P 500
+FCX,Index - S&P 500
+GRMN,Index - S&P 500
+IT,Index - S&P 500
+GE,Index - S&P 500
+GEHC,Index - NASDAQ-100
+GEV,Index - S&P 500
+GEN,Index - S&P 500
+GNRC,Index - S&P 500
+GD,Index - S&P 500
+GIS,Index - S&P 500
+GM,Index - S&P 500
+GPC,Index - S&P 500
+GILD,Index - NASDAQ-100
+GPN,Index - S&P 500
+GL,Index - S&P 500
+GDDY,Index - S&P 500
+GS,Index - S&P 500
+HAL,Index - S&P 500
+HIG,Index - S&P 500
+HAS,Index - NASDAQ-100
+HCA,Index - S&P 500
+DOC,Index - S&P 500
+HSIC,Index - S&P 500
+HSY,Index - S&P 500
+HPE,Index - S&P 500
+HLT,Index - S&P 500
+HOLX,Index - NASDAQ-100
+HD,Index - S&P 500
+HON,Index - NASDAQ-100
+HRL,Index - S&P 500
+HST,Index - S&P 500
+HWM,Index - S&P 500
+HPQ,Index - S&P 500
+HUBB,Index - S&P 500
+HUM,Index - S&P 500
+HBAN,Index - S&P 500
+HII,Index - S&P 500
+IBM,Index - Dow Jones
+IEX,Index - S&P 500
+IDXX,Index - NASDAQ-100
+ITW,Index - S&P 500
+INCY,Index - NASDAQ-100
+IR,Index - S&P 500
+PODD,Index - S&P 500
+INTC,Index - NASDAQ-100
+IBKR,Index - S&P 500
+ICE,Index - S&P 500
+IFF,Index - S&P 500
+IP,Index - S&P 500
+INTU,Index - NASDAQ-100
+ISRG,Index - NASDAQ-100
+IVZ,Index - S&P 500
+INVH,Index - S&P 500
+IQV,Index - S&P 500
+IRM,Index - S&P 500
+JBHT,Index - NASDAQ-100
+JBL,Index - S&P 500
+JKHY,Index - S&P 500
+J,Index - S&P 500
+JNJ,Index - S&P 500
+JCI,Index - S&P 500
+JPM,Index - S&P 500
+KVUE,Index - S&P 500
+KDP,Index - NASDAQ-100
+KEY,Index - S&P 500
+KEYS,Index - S&P 500
+KMB,Index - S&P 500
+KIM,Index - S&P 500
+KMI,Index - S&P 500
+KKR,Index - S&P 500
+KLAC,Index - NASDAQ-100
+KHC,Index - NASDAQ-100
+KR,Index - S&P 500
+LHX,Index - S&P 500
+LH,Index - S&P 500
+LRCX,Index - NASDAQ-100
+LW,Index - S&P 500
+LVS,Index - S&P 500
+LDOS,Index - S&P 500
+LEN,Index - S&P 500
+LII,Index - S&P 500
+LLY,Index - S&P 500
+LIN,Index - NASDAQ-100
+LYV,Index - S&P 500
+LMT,Index - S&P 500
+L,Index - S&P 500
+LOW,Index - S&P 500
+LULU,Index - NASDAQ-100
+LYB,Index - S&P 500
+MTB,Index - S&P 500
+MPC,Index - S&P 500
+MAR,Index - NASDAQ-100
+MRSH,Index - S&P 500
+MLM,Index - S&P 500
+MAS,Index - S&P 500
+MA,Index - S&P 500
+MTCH,Index - NASDAQ-100
+MKC,Index - S&P 500
+MCD,Index - S&P 500
+MCK,Index - S&P 500
+MDT,Index - S&P 500
+MRK,Index - S&P 500
+META,Index - NASDAQ-100
+MET,Index - S&P 500
+MTD,Index - S&P 500
+MGM,Index - S&P 500
+MCHP,Index - NASDAQ-100
+MU,Index - NASDAQ-100
+MSFT,Index - NASDAQ-100
+MAA,Index - S&P 500
+MRNA,Index - NASDAQ-100
+MOH,Index - S&P 500
+TAP,Index - S&P 500
+MDLZ,Index - NASDAQ-100
+MPWR,Index - NASDAQ-100
+MNST,Index - NASDAQ-100
+MCO,Index - S&P 500
+MS,Index - S&P 500
+MOS,Index - S&P 500
+MSI,Index - S&P 500
+MSCI,Index - S&P 500
+NDAQ,Index - S&P 500
+NTAP,Index - NASDAQ-100
+NFLX,Index - NASDAQ-100
+NEM,Index - S&P 500
+NWSA,Index - NASDAQ-100
+NWS,Index - S&P 500
+NEE,Index - S&P 500
+NKE,Index - S&P 500
+NI,Index - S&P 500
+NDSN,Index - S&P 500
+NSC,Index - S&P 500
+NTRS,Index - S&P 500
+NOC,Index - S&P 500
+NCLH,Index - NASDAQ-100
+NRG,Index - S&P 500
+NUE,Index - S&P 500
+NVDA,Index - NASDAQ-100
+NVR,Index - S&P 500
+NXPI,Index - NASDAQ-100
+ORLY,Index - NASDAQ-100
+OXY,Index - S&P 500
+ODFL,Index - NASDAQ-100
+OMC,Index - S&P 500
+ON,Index - NASDAQ-100
+OKE,Index - S&P 500
+ORCL,Index - S&P 500
+OTIS,Index - S&P 500
+PCAR,Index - NASDAQ-100
+PKG,Index - S&P 500
+PLTR,Index - NASDAQ-100
+PANW,Index - NASDAQ-100
+PSKY,Index - S&P 500
+PH,Index - S&P 500
+PAYX,Index - NASDAQ-100
+PAYC,Index - S&P 500
+PYPL,Index - NASDAQ-100
+PNR,Index - S&P 500
+PEP,Index - NASDAQ-100
+PFE,Index - S&P 500
+PCG,Index - S&P 500
+PM,Index - S&P 500
+PSX,Index - S&P 500
+PNW,Index - S&P 500
+PNC,Index - S&P 500
+POOL,Index - S&P 500
+PPG,Index - S&P 500
+PPL,Index - S&P 500
+PFG,Index - S&P 500
+PG,Index - S&P 500
+PGR,Index - S&P 500
+PLD,Index - S&P 500
+PRU,Index - S&P 500
+PEG,Index - S&P 500
+PTC,Index - S&P 500
+PSA,Index - S&P 500
+PHM,Index - S&P 500
+PWR,Index - S&P 500
+QCOM,Index - NASDAQ-100
+DGX,Index - S&P 500
+Q,Index - S&P 500
+RL,Index - S&P 500
+RJF,Index - S&P 500
+RTX,Index - S&P 500
+O,Index - S&P 500
+REG,Index - S&P 500
+REGN,Index - NASDAQ-100
+RF,Index - S&P 500
+RSG,Index - S&P 500
+RMD,Index - S&P 500
+RVTY,Index - S&P 500
+HOOD,Index - S&P 500
+ROK,Index - S&P 500
+ROL,Index - S&P 500
+ROP,Index - NASDAQ-100
+ROST,Index - NASDAQ-100
+RCL,Index - S&P 500
+SPGI,Index - S&P 500
+CRM,Index - S&P 500
+SNDK,Index - NASDAQ-100
+SBAC,Index - NASDAQ-100
+SLB,Index - S&P 500
+STX,Index - NASDAQ-100
+SRE,Index - S&P 500
+NOW,Index - S&P 500
+SHW,Index - S&P 500
+SPG,Index - S&P 500
+SWKS,Index - NASDAQ-100
+SJM,Index - S&P 500
+SW,Index - S&P 500
+SNA,Index - S&P 500
+SOLV,Index - S&P 500
+SO,Index - S&P 500
+LUV,Index - S&P 500
+SWK,Index - S&P 500
+SBUX,Index - NASDAQ-100
+STT,Index - S&P 500
+STLD,Index - NASDAQ-100
+STE,Index - S&P 500
+SYK,Index - S&P 500
+SMCI,Index - NASDAQ-100
+SYF,Index - S&P 500
+SNPS,Index - NASDAQ-100
+SYY,Index - S&P 500
+TMUS,Index - NASDAQ-100
+TROW,Index - S&P 500
+TTWO,Index - NASDAQ-100
+TPR,Index - S&P 500
+TRGP,Index - S&P 500
+TGT,Index - S&P 500
+TEL,Index - S&P 500
+TDY,Index - S&P 500
+TER,Index - S&P 500
+TSLA,Index - NASDAQ-100
+TXN,Index - NASDAQ-100
+TPL,Index - S&P 500
+TXT,Index - S&P 500
+TMO,Index - S&P 500
+TJX,Index - S&P 500
+TKO,Index - S&P 500
+TTD,Index - NASDAQ-100
+TSCO,Index - NASDAQ-100
+TT,Index - S&P 500
+TDG,Index - S&P 500
+TRV,Index - S&P 500
+TRMB,Index - S&P 500
+TFC,Index - S&P 500
+TYL,Index - S&P 500
+TSN,Index - S&P 500
+USB,Index - S&P 500
+UBER,Index - S&P 500
+UDR,Index - S&P 500
+ULTA,Index - NASDAQ-100
+UNP,Index - S&P 500
+UAL,Index - NASDAQ-100
+UPS,Index - S&P 500
+URI,Index - S&P 500
+UNH,Index - S&P 500
+UHS,Index - S&P 500
+VLO,Index - S&P 500
+VTR,Index - S&P 500
+VLTO,Index - S&P 500
+VRSN,Index - NASDAQ-100
+VRSK,Index - NASDAQ-100
+VZ,Index - S&P 500
+VRTX,Index - NASDAQ-100
+VTRS,Index - S&P 500
+VICI,Index - S&P 500
+V,Index - S&P 500
+VST,Index - S&P 500
+VMC,Index - S&P 500
+WRB,Index - S&P 500
+GWW,Index - S&P 500
+WAB,Index - S&P 500
+WMT,Index - NASDAQ-100
+DIS,Index - S&P 500
+WBD,Index - NASDAQ-100
+WM,Index - S&P 500
+WAT,Index - S&P 500
+WEC,Index - S&P 500
+WFC,Index - S&P 500
+WELL,Index - S&P 500
+WST,Index - S&P 500
+WDC,Index - NASDAQ-100
+WY,Index - S&P 500
+WSM,Index - S&P 500
+WMB,Index - S&P 500
+WTW,Index - S&P 500
+WDAY,Index - NASDAQ-100
+WYNN,Index - NASDAQ-100
+XEL,Index - NASDAQ-100
+XYL,Index - S&P 500
+YUM,Index - S&P 500
+ZBRA,Index - S&P 500
+ZBH,Index - S&P 500
+ZTS,Index - S&P 500
+EMN,Index - S&P 500
+KMX,Index - S&P 500
+SOLS,Index - NASDAQ-100
+BBWI,Index - S&P 500
+AMTM,Index - S&P 500
+XRAY,Index - NASDAQ-100
+VFC,Index - S&P 500
+DXC,Index - S&P 500
+VNO,Index - S&P 500
+MBC,Index - S&P 500
+UA,Index - S&P 500
+DISCK,Index - NASDAQ-100
+GPS,Index - S&P 500
+SBNY,Index - S&P 500
+SEDG,Index - S&P 500
+CDAY,Index - S&P 500
+HFC,Index - S&P 500
+OGN,Index - S&P 500
+PENN,Index - S&P 500
+CZR,Index - S&P 500
+ENPH,Index - NASDAQ-100
+NBL,Index - S&P 500
+VNT,Index - S&P 500
+ETSY,Index - S&P 500
+CTLT,Index - S&P 500
+BIO,Index - S&P 500
+M,Index - S&P 500
+RTN,Index - S&P 500
+MKTX,Index - S&P 500
+BMS,Index - S&P 500
+TFX,Index - S&P 500
+FRC,Index - S&P 500
+CE,Index - S&P 500
+MXIM,Index - NASDAQ-100
+WCG,Index - S&P 500
+FLT,Index - S&P 500
+TWTR,Index - S&P 500
+ABMD,Index - S&P 500
+SIVB,Index - S&P 500
+NKTR,Index - S&P 500
+IPGP,Index - S&P 500
+DWDP,Index - S&P 500
+BHF,Index - S&P 500
+DRE,Index - S&P 500
+ANSS,Index - NASDAQ-100
+RE,Index - S&P 500
+INFO,Index - S&P 500
+DISH,Index - NASDAQ-100
+EVHC,Index - S&P 500
+ARNC,Index - S&P 500
+COTY,Index - S&P 500
+FBHS,Index - S&P 500
+LKQ,Index - S&P 500
+ALK,Index - S&P 500
+AYI,Index - S&P 500
+FL,Index - S&P 500
+CXO,Index - S&P 500
+WLTW,Index - NASDAQ-100
+CMCSK,Index - NASDAQ-100
+CSRA,Index - S&P 500
+ILMN,Index - NASDAQ-100
+ATVI,Index - S&P 500
+SIG,Index - S&P 500
+AAP,Index - S&P 500
+CPGX,Index - S&P 500
+BXLT,Index - S&P 500
+QRVO,Index - S&P 500
+AAL,Index - NASDAQ-100
+SLG,Index - S&P 500
+HBI,Index - S&P 500
+ENDP,Index - NASDAQ-100
+LVLT,Index - S&P 500
+MNK,Index - S&P 500
+AMG,Index - S&P 500
+XEC,Index - S&P 500
+NAVI,Index - S&P 500
+GMCR,Index - NASDAQ-100
+ADS,Index - S&P 500
+MHK,Index - S&P 500
+FB,Index - NASDAQ-100
+GGP,Index - S&P 500
+KORS,Index - S&P 500
+RIG,Index - S&P 500
+NLSN,Index - S&P 500
+KSU,Index - S&P 500
+MAC,Index - S&P 500
+PVH,Index - S&P 500
+DLPH,Index - S&P 500
+PETM,Index - S&P 500
+KRFT,Index - NASDAQ-100
+ADT,Index - S&P 500
+ESV,Index - S&P 500
+ALXN,Index - NASDAQ-100
+FOSL,Index - NASDAQ-100
+WPX,Index - S&P 500
+TRIP,Index - NASDAQ-100
+BWA,Index - S&P 500
+PRGO,Index - NASDAQ-100
+GAS,Index - S&P 500
+CBE,Index - S&P 500
+ANR,Index - S&P 500
+COV,Index - S&P 500
+JOYG,Index - S&P 500
+MMI,Index - S&P 500
+CVC,Index - S&P 500
+NFX,Index - S&P 500
+TYC,Index - S&P 500
+QEP,Index - S&P 500
+CERN,Index - NASDAQ-100
+HP,Index - S&P 500
+MJN,Index - S&P 500
+CLF,Index - S&P 500
+SAI,Index - S&P 500
+PCLN,Index - NASDAQ-100
+ARG,Index - S&P 500
+FMC,Index - S&P 500
+PCS,Index - S&P 500
+FTI,Index - S&P 500
+OI,Index - S&P 500
+HRS,Index - S&P 500
+AKS,Index - S&P 500
+COG,Index - S&P 500
+MEE,Index - S&P 500
+LO,Index - S&P 500
+RRC,Index - S&P 500
+GME,Index - S&P 500
+JEC,Index - S&P 500
+TDC,Index - S&P 500
+TSO,Index - S&P 500
+LUK,Index - S&P 500
+DFS,Index - S&P 500
+KFT,Index - NASDAQ-100
+JNPR,Index - S&P 500
+ESRX,Index - S&P 500
+SBL,Index - S&P 500
+AYE,Index - S&P 500
+ABK,Index - S&P 500
+JDSU,Index - S&P 500
+CVG,Index - S&P 500
+YHOO,Index - S&P 500
+WLP,Index - S&P 500
+ACT,Index - S&P 500
+FSR,Index - S&P 500
+CPWR,Index - S&P 500
+CCR,Index - S&P 500
+NCC,Index - S&P 500
+BUD,Index - S&P 500
+NYSE,Index - Dow Jones
+ALNY,Index - NASDAQ-100
+ARM,Index - NASDAQ-100
+ASML,Index - NASDAQ-100
+TEAM,Index - NASDAQ-100
+CCEP,Index - NASDAQ-100
+FER,Index - NASDAQ-100
+INSM,Index - NASDAQ-100
+MRVL,Index - NASDAQ-100
+MELI,Index - NASDAQ-100
+MSTR,Index - NASDAQ-100
+PDD,Index - NASDAQ-100
+SHOP,Index - NASDAQ-100
+TRI,Index - NASDAQ-100
+ZS,Index - NASDAQ-100
+VSNT,Index - NASDAQ-100
+MDB,Index - NASDAQ-100
+SPLK,Index - NASDAQ-100
+RIVN,Index - NASDAQ-100
+NTES,Index - NASDAQ-100
+GFS,Index - NASDAQ-100
+AZN,Index - NASDAQ-100
+LCID,Index - NASDAQ-100
+OKTA,Index - NASDAQ-100
+LBTYK,Index - NASDAQ-100
+PTON,Index - NASDAQ-100
+DOCU,Index - NASDAQ-100
+ZM,Index - NASDAQ-100
+SGEN,Index - NASDAQ-100
+SHPG,Index - NASDAQ-100
+LMCK,Index - NASDAQ-100
+BATRA,Index - NASDAQ-100
+BATRK,Index - NASDAQ-100
+CTRP,Index - NASDAQ-100
+LILA,Index - NASDAQ-100
+LILAK,Index - NASDAQ-100
+SIAL,Index - NASDAQ-100
+JD,Index - NASDAQ-100
+BMRN,Index - NASDAQ-100
+DTV,Index - NASDAQ-100
+CTRX,Index - NASDAQ-100
+WBA,Index - NASDAQ-100
+VIP,Index - NASDAQ-100
+LMCA,Index - NASDAQ-100
+STRZA,Index - NASDAQ-100
+DISCA,Index - NASDAQ-100
+LBTYA,Index - NASDAQ-100
+VIAB,Index - NASDAQ-100
+HANS,Index - NASDAQ-100
+NUAN,Index - NASDAQ-100
+GOLD,Index - NASDAQ-100
+SIRI,Index - NASDAQ-100
+WFMI,Index - NASDAQ-100
+VOD,Index - NASDAQ-100
+MAT,Index - NASDAQ-100
+BMC,Index - NASDAQ-100
+MYL,Index - NASDAQ-100
+QGEN,Index - NASDAQ-100
+VMED,Index - NASDAQ-100
+LIFE,Index - NASDAQ-100
+PPDI,Index - NASDAQ-100
+URBN,Index - NASDAQ-100
+WCRX,Index - NASDAQ-100
+FLIR,Index - NASDAQ-100
+CA,Index - NASDAQ-100
+FMCN,Index - NASDAQ-100
+SRCL,Index - NASDAQ-100
+BIDU,Index - NASDAQ-100
+LEAP,Index - NASDAQ-100
+FWLT,Index - NASDAQ-100
+CEPH,Index - NASDAQ-100
+UAUA,Index - NASDAQ-100
+RYAAY,Index - NASDAQ-100
+LOGI,Index - NASDAQ-100
+ADTN,Index - Russell 2000
+ALIT,Index - Russell 2000
+CHX,Index - Russell 2000
+GTLS,Index - Russell 2000
+DNLI,Index - Russell 2000
+DORM,Index - Russell 2000
+EVER,Index - Russell 2000
+FULT,Index - Russell 2000
+SPOK,Index - Russell 2000
+TLYS,Index - Russell 2000
+WK,Index - Russell 2000
+SPY,ETF
+QQQ,ETF
+DIA,ETF
+IWM,ETF
+VOO,ETF
+IVV,ETF
+VTI,ETF
+VEA,ETF
+VWO,ETF
+BND,ETF
+GLD,ETF
+SLV,ETF
+^GSPC,Index
+^DJI,Index
+^IXIC,Index
+^RUT,Index

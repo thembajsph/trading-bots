@@ -1,0 +1,82 @@
+
+
+The page and errors
+
+1) My wallet , page, the scan is not real
+
+2) Send Money, page, the scan is not real
+
+3) Mint Memory NFT, page, video doesnt take real video, 
+Mint and share button, doesnt mint and share after selecting the video and picture
+
+4) Balance and Cash Out, pages , have two different money values
+
+5) Create Private Event, page,  Video not take from phone storage, like Public Event, page
+
+
+6) Direct Message , Page, contacts not real, Search contacts, not real, eg Nomsa,
+
+7) Over Flowed errors page, My Wallet, Feed, Add Money, All Events, Event Insight, My Tickects, menu items, all pages have overflowed error 
+
+
+
+the page and error
+
+1) once a private event is created, you click on it the it goes blank and how do you confirm people have been invited and rsvp
+
+2) payment scan still not real but fake like a toy example, not real qr scan
+
+3) payment balance(money page) and my wallet(wallet) pages still have different values that dont correlate, some is hardcode and the other is getting price from xrp
+
+4) your tickects, Feed, My Tickects, menu items(qr code), these pages have Over Flowed errors 
+
+
+
+
+
+the page and error
+
+1) you select a photo for public event and you publish it, but when you view event, picture doesnt show on header
+
+2) private event once created, you press on it, then it says add guest, you add them, then say invite pending, how will i know if they have confirm, and will they get will they know.
+
+3) pay page(my wallet), balance and send money page,  have different amounts that dont match
+
+4) send money, qr scan is not real camera qr scan like others
+
+5) your ticket, events(insights), menu(qr code picture ) these pages have Over Flowed errors
+
+
+
+
+
+
+the page and error
+
+
+1) private event once created, you press on it, then it says add guest, you add them, the rsvp link is blank and doesnt update the app, and shows on the invited user profile if they also have delight, if they dont , the whatspp invite is fine
+
+
+2) send money page,  scan  and send money page, has a qr scan option also, is not real camera qr scan like others
+
+3) in the wallet page, you have 3 page scroll, my tickets, page has over flowed error, and accept pay, menu page, add items(qr scan photo) , has over flwed error
+
+
+
+
+
+
+recurring error 
+
+python3 << 'EOF'
+p = 'lib/features/analytics/presentation/screens/admin_dashboard_screen.dart'
+c = open(p).read()
+c = c.replace(
+    '        _TabBar(\n              isScrollable: true,\n              tabAlignment: TabAlignment.start,tab: _tab),',
+    '        _TabBar(tab: _tab),'
+)
+open(p,'w').write(c)
+print("Fixed:", '_TabBar(tab: _tab),' in open(p).read())
+EOF
+
+flutter build apk --debug

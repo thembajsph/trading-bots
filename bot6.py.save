@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""
+BOT 6 - EMA Crossback Continuation Strategy
+Trend continuation bot using 8/21/50 EMA structure.
+Integrated with IBKR paper trading.
+"""
+
+import os
+import time
+import traceback
+import requests
+import yfinance as yf
+import pandas as pd
+import numpy as np
+from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from ib_insync import IB, Stock, LimitOrder, StopOrder
+
+# -----------------------
+# CONFIG
+# -----------------------
+
+REFRESH_MINUTES = 5
+THREADS = 8
+MAX_SHARES_PER_ORDER = 200
+CASH_PER_TRADE = 2000
+MAX_DAILY_ORDERS = 30
+
+EMA_FAST = 8
+EMA_MID = 21
+EMA_SLOW = 50
+
+VOLUME_EXPANSION = 1.5
+ATR_CONTRACTION_PERIOD = 5
+
+IB_HOST = "127.0.0.1"
+IB_PORT = 4002
+IB_CLIENT_ID = 999
+
+# -----------------------
+# GLOBALS
+# -----------------------
+
+ib = IB()
+daily_order_count = 0
+active_symbols = set()
+
+# -----------------------
+# DATA
+# -----------------------
+
+def fetch_daily(ticker, period="6mo"):
+    try:
+        df = yf.Ticker(ticker).history(period=period)
+        return df
+    except:
+        return pd.DataFrame()
+
+# -----------------------
+# INDICATORS
+# -----------------------
+
+def add_indicators(df):
+    df['EMA8'] = df['Close'].ewm(span=EMA_FAST).mean()
+    df['EMA21'] = df['Close'].ewm(span=EMA_MID).mean()
+    df['EMA50'] = df['Close'].ewm(span=EMA_SLOW).mean()
+    
+    df['ATR'] = df['High'] - df['Low']
+    df['ATR'] = df['ATR'].rolling(14).mean()
+    
+    df['VolAvg'] = df['Volume'].rolling(20).mean()
+    return df
+
+# -----------------------
+# BOT 6 LOGIC
+# -----------------------
+
+def check_bot6(ticker, df):
+    if df.shape[0] < 60:
+        return None
+    
+    df = add_indicators(df)
+    latest = df.iloc[-1]
+    prev = df.iloc[-2]
+    
+    # 1️⃣ EMA stack
+    if not (latest['EMA8'] > latest['EMA21'] > latest['EMA50']):
+        return None
+    
+    # 2️⃣ Price above EMAs
+    if latest['Close'] < latest['EMA21']:
+        return None
+    
+    # 3️⃣ Pullback touched EMA recently
+    recent = df.tail(5)
+    touched = any(row['Low'] <= row['EMA21'] for _, row in recent.iterrows())
+    if not touched:
+        return None
+    
+    # 4️⃣ ATR contraction
+    if recent['ATR'].iloc[-1] > recent['ATR'].mean():
+        return None
+    
+    # 5️⃣ Breakout above recent high
+    recent_high = recent['High'].max()
+    if latest['Close'] <= recent_high:
+        return None
+    
+    # 6️⃣ Volume expansion
+    if latest['Volume'] < latest['VolAvg'] * VOLUME_EXPANSION:
+        return None
+    
+    return {
+        "ticker": ticker,
+        "entry": latest['Close'],
+        "stop": latest['EMA21'],
+        "note": "EMA Crossback Continuation"
+    }
+
+# -----------------------
+# IBKR
+# -----------------------
+
+def connect_ib():
+    if not ib.isConnected():
+        ib.connect(IB_HOST, IB_PORT, clientId=IB_CLIENT_ID)
+        print("Connected to IB")
+
+def size_for_trade(price):
+    qty = int(CASH_PER_TRADE // price)
+    return min(qty, MAX_SHARES_PER_ORDER)
+
+def place_long(contract, qty, entry, stop):
+    global daily_order_count
+    
+    risk = entry - stop
+    target = entry + (risk * 2)
+    
+    parent = LimitOrder('BUY', qty, round(entry,2))
+    trade = ib.placeOrder(contract, parent)
+    time.sleep(1)
+    
+    take = LimitOrder('SELL', qty, round(target,2))
+    take.parentId = parent.orderId
+    take.transmit = False
+    
+    stop_order = StopOrder('SELL', qty, round(stop,2))
+    stop_order.parentId = parent.orderId
+    stop_order.transmit = True
+    
+    ib.placeOrder(contract, take)
+    ib.placeOrder(contract, stop_order)
+    
+    daily_order_count += 1
+    print(f"BOT6 LONG {contract.symbol} entry={entry:.2f} stop={stop:.2f} target={target:.2f}")
+
+# -----------------------
+# WORKFLOW
+# -----------------------
+
+def process_ticker(ticker):
+    if ticker in active_symbols:
+        return
+    
+    df = fetch_daily(ticker)
+    if df.empty:
+        return
+    
+    signal = check_bot6(ticker, df)
+    if not signal:
+        return
+    
+    contract = Stock(ticker, 'SMART', 'USD')
+    ib.qualifyContracts(contract)
+    
+    qty = size_for_trade(signal['entry'])
+    if qty <= 0:
+        return
+    
+    place_long(contract, qty, signal['entry'], signal['stop'])
+    active_symbols.add(ticker)
+
+# -----------------------
+# MAIN LOOP
+# -----------------------
+
+def main(universe):
+    connect_ib()
+    
+    while True:
+        print(f"\nScan {datetime.now()}")
+        
+        with ThreadPoolExecutor(max_workers=THREADS) as ex:
+            futures = [ex.submit(process_ticker, t) for t in universe]
+            for f in as_completed(futures):
+                pass
+        
+        print(f"Sleeping {REFRESH_MINUTES} minutes...")
+        time.sleep(REFRESH_MINUTES * 60)
+
+# -----------------------
+# ENTRY
+# -----------------------
+
+if __name__ == "__main__":
+    tickers = ["AAPL","MSFT","NVDA","TSLA","AMD","META","AMZN"]
+    main(tickers)

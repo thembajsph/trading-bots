@@ -1,0 +1,1025 @@
+#!/usr/bin/env python3
+"""
+auto_scheduler_spike_ibkr.py - STEVEN DUX METHOD VERSION
+
+CONVERTED to Steven Dux's exact shorting strategy:
+- First red day entry only
+- Retail exhaustion threshold (Volume × Avg Price)
+- Dynamic position sizing (30%-80% based on win rate)
+- Pattern invalidation exits (no fixed stops)
+- Float limit of 1% max ownership
+"""
+
+import os
+import time
+import math
+import random
+import traceback
+import requests
+import yfinance as yf
+import pandas as pd
+import json
+
+from io import StringIO
+from datetime import datetime, timedelta, time as dt_time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from ib_insync import IB, Stock, LimitOrder, StopOrder, MarketOrder, OrderStatus, Trade
+
+# timezone helpers
+try:
+    from zoneinfo import ZoneInfo
+    NY_TZ = ZoneInfo("America/New_York")
+    UTC_TZ = ZoneInfo("UTC")
+except Exception:
+    import pytz
+    NY_TZ = pytz.timezone("America/New_York")
+    UTC_TZ = pytz.utc
+
+# -----------------------
+# ========== STEVEN DUX CONFIGURATION ==========
+# -----------------------
+STEVEN_DUX_MODE = True  # ENTIRE BOT NOW RUNS IN DUX MODE
+
+# DUX ENTRY RULES
+MIN_PERCENT_GAIN = 100  # Keep original
+REQUIRE_FIRST_RED_DAY = True  # MUST be first red day after spike
+RETAIL_EXHAUSTION_THRESHOLD = 50_000_000  # Volume × Avg Price > $50M
+
+# DUX POSITION SIZING (30%-80% of capital based on win rate)
+CONFIDENCE_SIZE_MAP = {
+    0.90: 0.80,  # 90% win rate → 80% capital
+    0.80: 0.60,  # 80% win rate → 60% capital
+    0.70: 0.40,  # 70% win rate → 40% capital
+    0.60: 0.30,  # 60% win rate → 30% capital
+}
+MIN_CAPITAL_PERCENT = 0.20  # Minimum 20% for any Dux trade
+
+# DUX EXIT RULES (replaces fixed stop loss)
+PATTERN_INVALIDATION_PCT = 0.015  # 1.5% against position = exit
+VOLUME_SPIKE_EXIT_MULTIPLIER = 2.0  # 2x avg volume = exit signal
+
+# -----------------------
+# ========== SCANNER CONFIG ==========
+# -----------------------
+TIME_PERIOD = "25d"
+MIN_VOLUME = 500_000
+THREADS = 10
+MAX_RETRIES = 5
+TICKER_CACHE_FILE = "tickers_cache.csv"
+BASE_DELAY = 0.3
+MAX_DELAY = 10.0
+BATCH_SIZE = 300
+COOL_DOWN = 30
+CACHE_EXPIRY_DAYS = 1
+
+MAX_HOLD_DAYS = 5  # Dux holds until pattern breaks, but add safety
+MIN_PRICE = 5.0
+MAX_MARKET_CAP = 1_000_000_000
+MAX_FLOAT = 100_000_000
+EXCLUDED_SECTORS = {"Healthcare", "Biotechnology", "Pharmaceuticals"}
+
+current_delay = BASE_DELAY
+session = requests.Session()
+session.headers.update({'User-Agent': 'Mozilla/5.0'})
+
+# -----------------------
+# ========== IBKR / TRADING CONFIG ==========
+# -----------------------
+IB_HOST = '127.0.0.1'
+IB_PORT = 4002
+CLIENT_ID = 962
+
+TRADING_ENABLED = True
+MAX_DAILY_ORDERS = 5  # Dux only does 1-4 trades per week
+LOG_FILE = 'trade_log.csv'
+
+# Trading sizing and behaviour
+CASH_PER_TRADE = 20000  # Base capital pool
+PROFIT_TARGET_PCT = 0.35  # 35% profit target (kept from original)
+MAX_CANDIDATES = 15
+
+# DUX: No fixed stop loss, no crash confirmation needed
+# These are kept but not used in Dux mode
+WAIT_TURN_RED_MINUTES = 2
+CRASH_CONFIRMATION_PCT = -1.0
+CRASH_CHECK_INTERVAL = 30
+LIMIT_OFFSET = 0.03
+
+# -----------------------
+# ========== SHORTABLE CHECK CONFIG ==========
+# -----------------------
+SHORTABLE_CHECK_ENABLED = True
+BYPASS_SHORTABLE_FOR = []
+MANUAL_SHORTABLE_OVERRIDE = True
+SHORTABLE_CHECK_TIMEOUT = 5.0
+FALLBACK_TO_ORDER_TEST = False
+
+# -----------------------
+# ========== SCHEDULING CONFIG ==========
+# -----------------------
+NY_MARKET_OPEN = dt_time(hour=9, minute=30, second=0)
+NY_MARKET_CLOSE = dt_time(hour=16, minute=0, second=0)
+TRADING_INTERVAL = 300
+TEST_NOW = False
+
+# -----------------------
+# ========== STATE PERSISTENCE ==========
+# -----------------------
+STATE_FILE = "bot_state.json"
+ORDERS_FILE = "active_orders.json"
+
+# -----------------------
+# ========== STATE MANAGEMENT ==========
+# -----------------------
+class BotState:
+    def __init__(self):
+        self.state_file = STATE_FILE
+        self.orders_file = ORDERS_FILE
+        self.current_state = {
+            "last_scan_date": None,
+            "last_trading_day": None, 
+            "current_watchlist": [],
+            "active_trades": [],
+            "daily_order_count": 0,
+            "last_trade_date": None,
+            "ib_connected": False,
+            "last_connection_attempt": None,
+            "shortable_failures": {},
+            "pattern_win_rates": {}  # Track historical win rates per pattern
+        }
+        self.load_state()
+    
+    def load_state(self):
+        try:
+            if os.path.exists(self.state_file):
+                with open(self.state_file, 'r') as f:
+                    loaded_state = json.load(f)
+                    self.current_state.update(loaded_state)
+                print("✅ Loaded previous bot state")
+                print(f"   - Active trades: {len(self.current_state['active_trades'])}")
+                print(f"   - Daily orders: {self.current_state['daily_order_count']}")
+                print(f"   - Last scan: {self.current_state['last_scan_date']}")
+        except Exception as e:
+            print(f"❌ Error loading state: {e}")
+    
+    def save_state(self):
+        try:
+            with open(self.state_file, 'w') as f:
+                json.dump(self.current_state, f, indent=2)
+        except Exception as e:
+            print(f"❌ Error saving state: {e}")
+    
+    def update_watchlist(self, watchlist):
+        self.current_state["current_watchlist"] = watchlist
+        self.save_state()
+    
+    def add_active_trade(self, symbol, order_id, qty, entry_price, take_price, pattern_ref_price):
+        trade = {
+            "symbol": symbol,
+            "order_id": order_id,
+            "qty": qty,
+            "entry_price": entry_price,
+            "take_price": take_price,
+            "pattern_ref_price": pattern_ref_price,  # Level where pattern invalidates
+            "timestamp": datetime.now().isoformat(),
+            "entry_time": datetime.now().isoformat(),
+            "status": "active",
+            "pattern_valid": True
+        }
+        self.current_state["active_trades"] = [t for t in self.current_state["active_trades"] if t["symbol"] != symbol]
+        self.current_state["active_trades"].append(trade)
+        self.save_state()
+    
+    def update_trade_status(self, symbol, status):
+        for trade in self.current_state["active_trades"]:
+            if trade["symbol"] == symbol:
+                trade["status"] = status
+                trade["exit_time"] = datetime.now().isoformat()
+                self.save_state()
+                break
+    
+    def get_active_trades(self):
+        return [t for t in self.current_state["active_trades"] if t["status"] == "active"]
+    
+    def reset_daily_counts_if_new_day(self):
+        today = datetime.now().date().isoformat()
+        if self.current_state["last_trade_date"] != today:
+            self.current_state["daily_order_count"] = 0
+            self.current_state["last_trade_date"] = today
+            self.save_state()
+    
+    def increment_order_count(self):
+        self.current_state["daily_order_count"] += 1
+        self.save_state()
+    
+    def can_trade_today(self):
+        return self.current_state["daily_order_count"] < MAX_DAILY_ORDERS
+    
+    def record_shortable_failure(self, symbol):
+        if "shortable_failures" not in self.current_state:
+            self.current_state["shortable_failures"] = {}
+        if symbol not in self.current_state["shortable_failures"]:
+            self.current_state["shortable_failures"][symbol] = 0
+        self.current_state["shortable_failures"][symbol] += 1
+        self.save_state()
+    
+    def get_shortable_failure_count(self, symbol):
+        if "shortable_failures" not in self.current_state:
+            return 0
+        return self.current_state["shortable_failures"].get(symbol, 0)
+    
+    def reset_daily_orders(self):
+        print(f"🔄 Resetting daily order count from {self.current_state['daily_order_count']} to 0")
+        self.current_state["daily_order_count"] = 0
+        self.save_state()
+
+bot_state = BotState()
+
+# -----------------------
+# ========== UTILITIES ==========
+# -----------------------
+def should_refresh_cache(filepath):
+    if not os.path.exists(filepath):
+        return True
+    mod_time = datetime.fromtimestamp(os.path.getmtime(filepath))
+    return datetime.now() - mod_time > timedelta(days=CACHE_EXPIRY_DAYS)
+
+def fetch_with_retries(url, max_retries=MAX_RETRIES, timeout=10):
+    for attempt in range(max_retries):
+        try:
+            response = session.get(url, timeout=timeout)
+            response.raise_for_status()
+            return response
+        except requests.exceptions.RequestException as e:
+            wait = min((2 ** attempt) + random.random(), 10)
+            print(f"⚠️ Retry {attempt+1}/{max_retries} failed: {wait:.1f}s")
+            time.sleep(wait)
+    raise Exception(f"❌ Failed after {max_retries} retries")
+
+def get_with_retry(func, desc="data", ticker=""):
+    global current_delay
+    for attempt in range(MAX_RETRIES):
+        try:
+            result = func()
+            if result is not None and (not isinstance(result, pd.DataFrame) or not result.empty):
+                current_delay = max(BASE_DELAY, current_delay * 0.9)
+                return result
+            wait = min((2 ** attempt) + random.random(), MAX_DELAY)
+            time.sleep(wait)
+        except Exception as e:
+            if "Too Many Requests" in str(e):
+                current_delay = min(current_delay * 1.5, MAX_DELAY)
+                wait = min((2 ** attempt) + random.random(), current_delay)
+                time.sleep(wait)
+            else:
+                time.sleep(1)
+    try:
+        return func()
+    except Exception:
+        return None
+
+# -----------------------
+# ========== TICKER FETCHING ==========
+# -----------------------
+def fetch_all_us_tickers():
+    if not should_refresh_cache(TICKER_CACHE_FILE):
+        df = pd.read_csv(TICKER_CACHE_FILE)
+        return df['Symbol'].dropna().unique().tolist()
+
+    print("🔄 Fetching fresh tickers...")
+    tickers = set()
+    sources = [
+        ("NASDAQ", "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", 'Symbol'),
+        ("Other", "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", 'ACT Symbol')
+    ]
+
+    for exchange, url, col in sources:
+        try:
+            res = fetch_with_retries(url)
+            df = pd.read_csv(StringIO(res.text), sep='|')
+            df = df[df['Test Issue'] == 'N']
+            new_tickers = df[col].dropna().astype(str).str.strip().tolist()
+            tickers.update(new_tickers)
+            print(f"✅ Loaded {len(new_tickers)} tickers from {exchange}")
+        except Exception as e:
+            print(f"❌ Failed to fetch {exchange} tickers: {e}")
+
+    tickers = sorted(list(tickers))
+    pd.DataFrame(tickers, columns=["Symbol"]).to_csv(TICKER_CACHE_FILE, index=False)
+    return tickers
+
+# -----------------------
+# ========== TICKER ANALYSIS ==========
+# -----------------------
+def analyze_ticker(ticker):
+    global current_delay
+    try:
+        time.sleep(current_delay)
+        ticker_obj = yf.Ticker(ticker)
+
+        data = get_with_retry(lambda: ticker_obj.history(period=TIME_PERIOD, auto_adjust=True), "history", ticker)
+        if data is None or data.empty or len(data) < 3:
+            return "bad"
+
+        if isinstance(data.columns, pd.MultiIndex):
+            try:
+                data = data.xs(ticker.upper(), axis=1, level=1, drop_level=True)
+            except (KeyError, TypeError):
+                data.columns = data.columns.droplevel(1)
+
+        required_cols = {'Close', 'Low', 'High', 'Volume'}
+        if not required_cols.issubset(data.columns):
+            return "bad"
+
+        closes = data['Close'].astype(float)
+        lows = data['Low'].astype(float)
+        highs = data['High'].astype(float)
+        volumes = data['Volume'].astype(float)
+
+        if closes.nunique() < 3 or lows.nunique() < 3 or highs.nunique() < 3 or volumes.mean() < MIN_VOLUME:
+            return "bad"
+
+        min_price = lows.min()
+        max_price = highs.max()
+        current_price = closes.iloc[-1]
+
+        if min_price <= 0 or current_price <= 0 or current_price < MIN_PRICE or math.isnan(current_price):
+            return "bad"
+
+        info = get_with_retry(lambda: ticker_obj.info, "info", ticker)
+        if not info:
+            return "bad"
+
+        market_cap = info.get('marketCap', float('inf'))
+        float_shares = info.get('floatShares', float('inf'))
+        sector = info.get('sector', '')
+
+        if market_cap > MAX_MARKET_CAP or float_shares > MAX_FLOAT or sector in EXCLUDED_SECTORS:
+            return "bad"
+
+        percent_gain = ((max_price - min_price) / min_price) * 100
+        recent_volume = volumes.tail(10).mean()
+
+        spike_date = highs.idxmax()
+        spike_date_str = spike_date.strftime('%Y-%m-%d') if hasattr(spike_date, 'strftime') else str(spike_date)
+        
+        try:
+            spike_date_obj = datetime.strptime(spike_date_str, '%Y-%m-%d')
+        except (ValueError, TypeError):
+            spike_date_obj = datetime.min
+
+        if percent_gain >= MIN_PERCENT_GAIN:
+            return {
+                "Ticker": ticker,
+                "MinPrice": round(min_price, 2),
+                "MaxPrice": round(max_price, 2),
+                "CurrentPrice": round(current_price, 2),
+                "PercentGain": round(percent_gain, 2),
+                "RecentVolume": int(recent_volume),
+                "MarketCap": market_cap,
+                "FloatShares": float_shares,
+                "Sector": sector,
+                "SpikeDate": spike_date_str,
+                "SpikeDateObj": spike_date_obj,
+                "LastUpdated": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            }
+
+        return None
+
+    except Exception as e:
+        print(f"❌ Exception analyzing {ticker}: {str(e)[:200]}")
+        return "bad"
+
+# -----------------------
+# ========== STEVEN DUX CORE RULES ==========
+# -----------------------
+
+def check_retail_exhaustion(symbol, spike_date):
+    """DUX RULE: Volume × Average Price must exceed threshold"""
+    try:
+        ticker = yf.Ticker(symbol)
+        hist = ticker.history(start=spike_date, period="5d")
+        if hist.empty or len(hist) < 1:
+            print(f"   ⚠️ No history for exhaustion check")
+            return False
+        
+        spike_day = hist.iloc[0]
+        avg_price = (spike_day['High'] + spike_day['Low'] + spike_day['Close']) / 3
+        retail_exhaustion = spike_day['Volume'] * avg_price
+        
+        print(f"   📊 Retail Exhaustion (Vol×Price): ${retail_exhaustion:,.0f}")
+        print(f"   📊 Threshold: ${RETAIL_EXHAUSTION_THRESHOLD:,.0f}")
+        
+        return retail_exhaustion >= RETAIL_EXHAUSTION_THRESHOLD
+    except Exception as e:
+        print(f"   ⚠️ Exhaustion check error: {e}")
+        return False
+
+def is_first_red_day_after_spike(symbol, spike_date):
+    """DUX RULE: Only short on the first red day after the spike"""
+    try:
+        ticker = yf.Ticker(symbol)
+        hist = ticker.history(start=spike_date, period="10d")
+        if len(hist) < 2:
+            print(f"   ⚠️ Not enough history for first red day check")
+            return False
+        
+        # Check spike day was green (close > open)
+        spike_day = hist.iloc[0]
+        if spike_day['Close'] <= spike_day['Open']:
+            print(f"   ❌ Spike day wasn't green - invalid pattern")
+            return False
+        
+        # Check all days between spike and today are green
+        for i in range(1, len(hist) - 1):
+            day = hist.iloc[i]
+            if day['Close'] <= day['Open']:
+                print(f"   ❌ Found earlier red day on {day.name.date()} - not first red")
+                return False
+        
+        # Check today is red
+        today = hist.iloc[-1]
+        is_red = today['Close'] < today['Open']
+        
+        if is_red:
+            print(f"   ✅ First red day confirmed for {symbol}")
+            return True
+        else:
+            print(f"   ⏳ Today is not red yet - waiting for first red")
+            return False
+    except Exception as e:
+        print(f"   ⚠️ First red day check error: {e}")
+        return False
+
+def calculate_dux_position_size(symbol, current_price, percent_gain, float_shares):
+    """DUX RULE: 30%-80% of capital based on pattern win rate"""
+    
+    # Calculate estimated win rate based on gain percentage
+    # Higher gains historically = better setups
+    if percent_gain >= 500:
+        estimated_win_rate = 0.90
+    elif percent_gain >= 300:
+        estimated_win_rate = 0.80
+    elif percent_gain >= 200:
+        estimated_win_rate = 0.75
+    elif percent_gain >= 150:
+        estimated_win_rate = 0.70
+    elif percent_gain >= 100:
+        estimated_win_rate = 0.60
+    else:
+        estimated_win_rate = 0.50
+    
+    # Get capital percentage based on win rate
+    win_rate_tiers = sorted(CONFIDENCE_SIZE_MAP.keys(), reverse=True)
+    capital_percent = MIN_CAPITAL_PERCENT
+    
+    for tier in win_rate_tiers:
+        if estimated_win_rate >= tier:
+            capital_percent = CONFIDENCE_SIZE_MAP[tier]
+            break
+    
+    print(f"   📊 Pattern confidence: {estimated_win_rate*100:.0f}%")
+    print(f"   📊 Using {capital_percent*100:.0f}% of capital")
+    
+    # Calculate capital to use (use CASH_PER_TRADE as base capital pool)
+    total_capital = CASH_PER_TRADE * MAX_DAILY_ORDERS
+    capital_to_use = total_capital * capital_percent
+    
+    # Basic share calculation
+    shares = int(capital_to_use / current_price)
+    
+    # DUX FLOAT RULE: Never own more than 1% of float
+    if float_shares and float_shares != float('inf'):
+        max_shares_by_float = int(float_shares * 0.01)
+        shares = min(shares, max_shares_by_float)
+        print(f"   📊 Float limit (1%): {max_shares_by_float} shares")
+    
+    print(f"   📊 Final shares: {shares}")
+    return max(1, shares)
+
+def is_pattern_invalid(contract, entry_price, reference_price):
+    """DUX RULE: Exit when pattern breaks - NOT a fixed stop loss"""
+    current_price = get_current_price_from_ib(contract)
+    if current_price is None:
+        return False
+    
+    # Calculate move against position
+    move_pct = ((current_price - entry_price) / entry_price) * 100
+    
+    if move_pct > PATTERN_INVALIDATION_PCT * 100:
+        print(f"   ❌ Pattern invalidated: moved {move_pct:.2f}% against position")
+        return True
+    
+    # Check for volume spike (buyers returning)
+    try:
+        ticker = yf.Ticker(contract.symbol)
+        hist = ticker.history(period="1d", interval="5m")
+        if len(hist) >= 12:
+            recent_volume = hist['Volume'].tail(2).mean()
+            avg_volume = hist['Volume'].rolling(12).mean().iloc[-1]
+            if recent_volume > avg_volume * VOLUME_SPIKE_EXIT_MULTIPLIER:
+                print(f"   ❌ Volume spike detected - buyers returning")
+                return True
+    except Exception:
+        pass
+    
+    # Check if price broke above reference level
+    if reference_price and current_price > reference_price:
+        print(f"   ❌ Pattern invalidated: price ${current_price:.2f} > reference ${reference_price:.2f}")
+        return True
+    
+    return False
+
+# -----------------------
+# ========== IBKR / TRADING HELPERS ==========
+# -----------------------
+ib = IB()
+
+def connect_ib(max_attempts=6):
+    delay = 1
+    attempts = 0
+    while attempts < max_attempts:
+        attempts += 1
+        try:
+            if ib.isConnected():
+                bot_state.current_state["ib_connected"] = True
+                bot_state.save_state()
+                return True
+            print(f"Connecting to IB (attempt {attempts})...")
+            ib.connect(IB_HOST, IB_PORT, clientId=CLIENT_ID, timeout=15)
+            if ib.isConnected():
+                print("Connected to IB.")
+                bot_state.current_state["ib_connected"] = True
+                bot_state.save_state()
+                try:
+                    ib.reqMarketDataType(4)
+                    print("Set market data to DELAYED FROZEN (free)")
+                except Exception as e:
+                    print(f"Market data warning: {e}")
+                return True
+        except Exception as e:
+            print(f"Connect attempt failed: {e}")
+        time.sleep(delay)
+        delay = min(delay * 2, 60)
+    
+    bot_state.current_state["ib_connected"] = False
+    bot_state.save_state()
+    return False
+
+def log_row(row):
+    header = ['timestamp', 'action', 'symbol', 'qty', 'entry_price', 'take_price', 'stop_price', 'note']
+    if not os.path.exists(LOG_FILE):
+        with open(LOG_FILE, 'w', newline='') as f:
+            f.write(",".join(header) + "\n")
+    with open(LOG_FILE, 'a', newline='') as f:
+        f.write(",".join([str(x) for x in row]) + "\n")
+
+def get_prev_close_and_today_high(symbol):
+    try:
+        contract = Stock(symbol, 'SMART', 'USD')
+        ib.qualifyContracts(contract)
+
+        try:
+            bars_1d = ib.reqHistoricalData(
+                contract, endDateTime='', durationStr='2 D',
+                barSizeSetting='1 day', whatToShow='TRADES',
+                useRTH=True, formatDate=1, timeout=30
+            )
+        except Exception as e:
+            print(f"⚠️ Error getting historical data: {e}")
+            return None, None, contract
+
+        prev_close = None
+        if bars_1d and len(bars_1d) >= 2:
+            prev_close = bars_1d[-2].close
+        elif bars_1d and len(bars_1d) == 1:
+            prev_close = bars_1d[-1].close
+        else:
+            return None, None, contract
+
+        try:
+            bars_1m = ib.reqHistoricalData(
+                contract, endDateTime='', durationStr='1 D',
+                barSizeSetting='1 min', whatToShow='TRADES',
+                useRTH=True, formatDate=1, timeout=30
+            )
+        except Exception:
+            bars_1m = []
+
+        today_high = max(b.high for b in bars_1m) if bars_1m else None
+        return prev_close, today_high, contract
+        
+    except Exception as e:
+        print(f"❌ Error: {e}")
+        return None, None, Stock(symbol, 'SMART', 'USD')
+
+def is_shortable(contract):
+    if contract.symbol in BYPASS_SHORTABLE_FOR:
+        return True
+    if MANUAL_SHORTABLE_OVERRIDE:
+        return True
+    if not SHORTABLE_CHECK_ENABLED:
+        return True
+    
+    failure_count = bot_state.get_shortable_failure_count(contract.symbol)
+    if failure_count >= 3:
+        print(f"⚠️ {contract.symbol} failed shortable {failure_count} times, skipping")
+        return False
+    
+    try:
+        ticker = ib.reqMktData(contract, '', False, False)
+        ib.sleep(2)
+        
+        shortable_attrs = ["shortableShares", "shortable", "availableShortable"]
+        for attr in shortable_attrs:
+            val = getattr(ticker, attr, None)
+            if val is not None:
+                if (isinstance(val, (int, float)) and val > 0) or (isinstance(val, bool) and val):
+                    ib.cancelMktData(contract)
+                    return True
+        
+        ib.cancelMktData(contract)
+        return True
+    except Exception:
+        return True
+
+def limit_price_offset(side, reference_price, offset=LIMIT_OFFSET):
+    if reference_price is None or reference_price == 0:
+        return None
+    if side == 'SELL':
+        return round(max(0.01, reference_price - offset), 2)
+    else:
+        return round(reference_price + offset, 2)
+
+def get_current_price_from_ib(contract):
+    try:
+        ticker = ib.reqMktData(contract, '', False, False)
+        ib.sleep(2)
+        if ticker.last > 0:
+            price = ticker.last
+            ib.cancelMktData(contract)
+            return price
+        ib.cancelMktData(contract)
+    except Exception:
+        pass
+    
+    try:
+        ticker_data = yf.Ticker(contract.symbol)
+        hist = ticker_data.history(period='1d', interval='1m')
+        if not hist.empty:
+            return float(hist['Close'].iloc[-1])
+    except Exception:
+        pass
+    
+    return None
+
+def place_short_bracket_dux(contract, qty, entry_price, take_price, pattern_ref_price, note=''):
+    """DUX VERSION: Bracket order with pattern reference (no fixed stop loss)"""
+    if qty <= 0:
+        return False
+
+    bot_state.reset_daily_counts_if_new_day()
+    if not bot_state.can_trade_today():
+        print(f"❌ Daily limit reached. Skipping {contract.symbol}")
+        return False
+
+    print(f"✅ DUX SHORT: {contract.symbol} x{qty} @ ${entry_price:.2f}")
+
+    if not is_shortable(contract):
+        print(f"⚠️ {contract.symbol} not shortable.")
+        return False
+
+    try:
+        # Parent entry order
+        parent = LimitOrder('SELL', qty, entry_price)
+        parent.orderId = ib.client.getReqId()
+        parent.tif = 'DAY'
+        parent.transmit = False
+        
+        # Take profit order
+        takeProfit = LimitOrder('BUY', qty, take_price)
+        takeProfit.orderId = ib.client.getReqId()
+        takeProfit.parentId = parent.orderId
+        takeProfit.tif = 'DAY'
+        takeProfit.transmit = True
+        
+        print(f"📤 Submitting DUX bracket order...")
+        
+        parent_trade = ib.placeOrder(contract, parent)
+        ib.sleep(1)
+        take_trade = ib.placeOrder(contract, takeProfit)
+        ib.sleep(2)
+        
+        bot_state.add_active_trade(contract.symbol, parent.orderId, qty, entry_price, take_price, pattern_ref_price)
+        bot_state.increment_order_count()
+        
+        log_row([datetime.now().isoformat(), 'DUX_SHORT_OPEN', contract.symbol, qty, entry_price, take_price, pattern_ref_price, note])
+        print(f"✅ DUX SHORT placed for {contract.symbol}")
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ Error placing DUX order: {e}")
+        return False
+
+def cover_position_limit(contract, qty):
+    """Cover short position"""
+    try:
+        if contract.exchange != 'SMART':
+            contract = Stock(contract.symbol, 'SMART', 'USD')
+            ib.qualifyContracts(contract)
+        
+        current_price = get_current_price_from_ib(contract)
+        if current_price is None:
+            order = MarketOrder('BUY', qty)
+            order.orderId = ib.client.getReqId()
+            order.tif = 'DAY'
+            ib.placeOrder(contract, order)
+            bot_state.update_trade_status(contract.symbol, "covered")
+            return True
+        
+        limit_price = limit_price_offset('BUY', current_price)
+        order = LimitOrder('BUY', qty, limit_price)
+        order.orderId = ib.client.getReqId()
+        order.tif = 'DAY'
+        
+        ib.placeOrder(contract, order)
+        bot_state.update_trade_status(contract.symbol, "covered")
+        log_row([datetime.now().isoformat(), 'COVER', contract.symbol, qty, limit_price, '', '', ''])
+        return True
+    except Exception as e:
+        print(f"❌ Cover error: {e}")
+        return False
+
+def monitor_dux_patterns():
+    """DUX RULE: Monitor active trades for pattern invalidation"""
+    if not ib.isConnected():
+        return
+    
+    active_trades = bot_state.get_active_trades()
+    
+    for trade in active_trades:
+        symbol = trade['symbol']
+        entry_price = trade['entry_price']
+        pattern_ref_price = trade.get('pattern_ref_price')
+        
+        contract = Stock(symbol, 'SMART', 'USD')
+        ib.qualifyContracts(contract)
+        
+        if is_pattern_invalid(contract, entry_price, pattern_ref_price):
+            print(f"⚠️ PATTERN INVALIDATED for {symbol} - covering")
+            
+            positions = ib.positions()
+            for pos in positions:
+                if pos.contract.symbol == symbol and pos.position < 0:
+                    qty = abs(pos.position)
+                    cover_position_limit(contract, qty)
+                    log_row([datetime.now().isoformat(), 'DUX_PATTERN_FAIL', 
+                            symbol, qty, '', '', '', 'pattern invalidated'])
+                    break
+
+# -----------------------
+# ========== DUX DECISION LOGIC ==========
+# -----------------------
+def run_dux_entry(symbol, qty, spike_date, percent_gain, float_shares):
+    """Steven Dux entry logic - only on first red day with exhaustion"""
+    if not ib.isConnected():
+        print("IB not connected; skipping", symbol)
+        return False
+    
+    # STEP 1: Check first red day
+    if REQUIRE_FIRST_RED_DAY:
+        print(f"🔍 Checking first red day for {symbol}...")
+        if not is_first_red_day_after_spike(symbol, spike_date):
+            print(f"   ❌ {symbol} not on first red day - skipping")
+            return False
+    
+    # STEP 2: Check retail exhaustion
+    print(f"🔍 Checking retail exhaustion for {symbol}...")
+    if not check_retail_exhaustion(symbol, spike_date):
+        print(f"   ❌ {symbol} hasn't reached exhaustion threshold - skipping")
+        return False
+    
+    # STEP 3: Get contract and price
+    prev_close, today_high, contract = get_prev_close_and_today_high(symbol)
+    if prev_close is None:
+        print(f"No previous close for {symbol}")
+        return False
+    
+    current_price = get_current_price_from_ib(contract)
+    if current_price is None:
+        print(f"No current price for {symbol}")
+        return False
+    
+    # STEP 4: Dynamic position sizing
+    final_qty = calculate_dux_position_size(symbol, current_price, percent_gain, float_shares)
+    if final_qty <= 0:
+        print(f"Qty 0 for {symbol} - skipping")
+        return False
+    
+    # STEP 5: Calculate prices
+    entry_price = limit_price_offset('SELL', current_price)
+    take_price = round(entry_price * (1.0 - PROFIT_TARGET_PCT), 2)
+    pattern_ref_price = round(today_high + 0.01, 2) if today_high else round(prev_close * 1.02, 2)
+    
+    print(f"\n📊 STEVEN DUX ENTRY: {symbol}")
+    print(f"   First red day: ✓")
+    print(f"   Retail exhaustion: ✓")
+    print(f"   Entry: ${entry_price:.2f}")
+    print(f"   Take profit: ${take_price:.2f}")
+    print(f"   Pattern invalidates above: ${pattern_ref_price:.2f}")
+    print(f"   Position: {final_qty} shares")
+    
+    # STEP 6: Place trade
+    return place_short_bracket_dux(
+        contract, final_qty, entry_price, take_price, pattern_ref_price,
+        note=f'DUX: spike {spike_date}, gain {percent_gain}%'
+    )
+
+# -----------------------
+# ========== NIGHT SCAN & OPEN RUN ========== 
+# -----------------------
+def run_spike_scan_and_save():
+    print(f"{datetime.now()}: Running DUX spike scan...")
+    
+    bot_state.reset_daily_orders()
+    
+    tickers = fetch_all_us_tickers()
+    results = []
+    bad_tickers = set()
+    total_batches = math.ceil(len(tickers) / BATCH_SIZE)
+
+    for batch_num, batch_start in enumerate(range(0, len(tickers), BATCH_SIZE), 1):
+        batch = tickers[batch_start:batch_start + BATCH_SIZE]
+        print(f"Scanning batch {batch_num}/{total_batches}...")
+        with ThreadPoolExecutor(max_workers=THREADS) as executor:
+            future_to_ticker = {executor.submit(analyze_ticker, t): t for t in batch}
+            for future in as_completed(future_to_ticker):
+                t = future_to_ticker[future]
+                try:
+                    r = future.result()
+                    if r == "bad":
+                        bad_tickers.add(t)
+                    elif r:
+                        results.append(r)
+                        print(f"Candidate: {r['Ticker']} {r['PercentGain']}% spike: {r['SpikeDate']}")
+                except Exception:
+                    bad_tickers.add(t)
+        if batch_num < total_batches:
+            time.sleep(COOL_DOWN)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    if results:
+        df = pd.DataFrame(results)
+        df['SpikeDateObj'] = pd.to_datetime(df['SpikeDate'], errors='coerce')
+        df = df.sort_values(['SpikeDateObj', 'PercentGain'], ascending=[False, False])
+        
+        watchlist_file = "watchlist_next_open.csv"
+        watchlist_data = df.head(MAX_CANDIDATES)[['Ticker', 'CurrentPrice', 'SpikeDate', 'PercentGain', 'FloatShares']]
+        watchlist_data.to_csv(watchlist_file, index=False)
+        
+        print(f"✅ DUX watchlist saved: {len(watchlist_data)} candidates")
+    else:
+        print("No results from scan.")
+
+def run_open_jobs_from_watchlist():
+    """Run DUX trading logic during market hours"""
+    watchlist_file = "watchlist_next_open.csv"
+    if not os.path.exists(watchlist_file):
+        print("No watchlist file.")
+        return
+        
+    if not connect_ib():
+        print("Cannot connect to IB.")
+        return
+        
+    df = pd.read_csv(watchlist_file)
+    active_trades = bot_state.get_active_trades()
+    traded_symbols = [trade['symbol'] for trade in active_trades]
+    
+    for _, row in df.iterrows():
+        symbol = row['Ticker']
+        
+        if symbol in traded_symbols:
+            print(f"📝 Already traded {symbol}")
+            continue
+        
+        if not bot_state.can_trade_today():
+            print(f"❌ Daily limit reached")
+            break
+        
+        current_price = float(row['CurrentPrice'])
+        spike_date = row.get('SpikeDate', 'Unknown')
+        percent_gain = float(row.get('PercentGain', 100))
+        float_shares = float(row.get('FloatShares', 10_000_000))
+        
+        print(f"\n📈 DUX analyzing {symbol} (Spike: {spike_date}, Gain: {percent_gain}%)...")
+        run_dux_entry(symbol, 0, spike_date, percent_gain, float_shares)
+        time.sleep(2)
+
+# -----------------------
+# ========== SCHEDULER LOOP ==========
+# -----------------------
+def local_now_ny():
+    return datetime.now(NY_TZ)
+
+def scheduler_loop(run_once=False):
+    print("=" * 60)
+    print("STEVEN DUX METHOD BOT - ACTIVATED")
+    print("=" * 60)
+    print("Rules:")
+    print("  ✓ First red day entry only")
+    print("  ✓ Retail exhaustion threshold: Vol×Price > $50M")
+    print("  ✓ Position sizing: 30%-80% based on win rate")
+    print("  ✓ Pattern invalidation exits (no fixed stops)")
+    print("  ✓ Max 1% of float ownership")
+    print("=" * 60)
+    
+    last_scan_date = bot_state.current_state.get("last_scan_date")
+    last_trading_day = bot_state.current_state.get("last_trading_day")
+    
+    while True:
+        try:
+            now_ny = local_now_ny()
+            today_date = now_ny.date().isoformat()
+            current_time = now_ny.time()
+            in_trading_hours = (NY_MARKET_OPEN <= current_time <= NY_MARKET_CLOSE)
+            
+            # Night scan
+            if current_time > NY_MARKET_CLOSE and last_scan_date != today_date:
+                print(f"{datetime.now()}: Running DUX night scan.")
+                run_spike_scan_and_save()
+                last_scan_date = today_date
+                bot_state.current_state["last_scan_date"] = today_date
+                bot_state.save_state()
+                if run_once:
+                    return
+            
+            # Trading hours
+            if in_trading_hours:
+                if last_trading_day != today_date:
+                    print(f"🎯 DUX TRADING SESSION STARTED")
+                    last_trading_day = today_date
+                    bot_state.current_state["last_trading_day"] = today_date
+                    bot_state.save_state()
+                
+                if os.path.exists("watchlist_next_open.csv") and bot_state.can_trade_today():
+                    if connect_ib():
+                        print(f"🔄 DUX checking for entries at {current_time.strftime('%H:%M')}...")
+                        run_open_jobs_from_watchlist()
+                        monitor_dux_patterns()  # Check for pattern invalidations
+                        time.sleep(TRADING_INTERVAL)
+                    else:
+                        time.sleep(60)
+                else:
+                    if ib.isConnected():
+                        monitor_dux_patterns()
+                    time.sleep(60)
+            else:
+                if ib.isConnected():
+                    monitor_dux_patterns()
+                time.sleep(60)
+                
+        except KeyboardInterrupt:
+            print("Bot stopped.")
+            bot_state.save_state()
+            return
+        except Exception as e:
+            print(f"Scheduler error: {e}")
+            traceback.print_exc()
+            time.sleep(30)
+
+# -----------------------
+# ========== MAIN ==========
+# -----------------------
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Steven Dux Short Bot")
+    parser.add_argument('--test-now', action='store_true', help='Test mode')
+    parser.add_argument('--force-scan', action='store_true', help='Force scan')
+    parser.add_argument('--status', action='store_true', help='Show status')
+    parser.add_argument('--reset-orders', action='store_true', help='Reset orders')
+    args = parser.parse_args()
+    
+    if args.reset_orders:
+        bot_state.reset_daily_orders()
+        exit(0)
+    
+    if args.status:
+        print("🤖 DUX BOT STATUS:")
+        active_trades = bot_state.get_active_trades()
+        print(f"Active trades: {len(active_trades)}")
+        for trade in active_trades:
+            print(f"  {trade['symbol']}: {trade['qty']} shares @ {trade['entry_price']}")
+        print(f"Daily orders: {bot_state.current_state['daily_order_count']}/{MAX_DAILY_ORDERS}")
+        exit(0)
+    elif args.test_now:
+        print("TEST MODE - DUX METHOD")
+        run_spike_scan_and_save()
+        if connect_ib():
+            run_open_jobs_from_watchlist()
+    elif args.force_scan:
+        run_spike_scan_and_save()
+    else:
+        scheduler_loop(run_once=False)

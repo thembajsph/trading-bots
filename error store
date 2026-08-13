@@ -1,0 +1,147 @@
+cd ~/Videos/delight-app/delight
+
+cd delight
+
+cp ~/Downloads/google-services.json android/app/google-services.json
+
+cd android && ./gradlew clean && cd ..
+export GRADLE_OPTS="-Xmx1536m"
+flutter build apk --debug
+
+
+
+500mb run
+
+# Clean everything first
+cd android
+./gradlew --stop
+cd ..
+flutter clean
+rm -rf ~/.gradle/caches/
+
+# Build with lower memory settings
+export GRADLE_OPTS="-Xmx1024m -XX:MaxMetaspaceSize=512m"
+flutter build apk --debug
+
+
+
+
+
+
+flutter clean
+flutter pub get
+flutter build apk --debug
+
+
+sudo fallocate -l 4G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h  # Should now show 4GB swap
+
+/////////////////////////////////////////////////////
+# Push APK to phone storage
+adb push build/app/outputs/flutter-apk/app-debug.apk /sdcard/Download/app-debug.apk
+
+# Now on your phone, open a file manager app
+# Navigate to Downloads folder
+# Tap on app-debug.apk to install
+
+/////////////////////////////////////////////
+
+after stadle build
+
+cp ~/Videos/delight-app/delight/android/settings.gradle ~/delight_settings_backup.gradle
+
+
+/////////////////////////////////////////////////////
+
+python auto_scheduler_spike_ibkr.py --dashboard
+python auto_scheduler_spike_ibkr.py --status
+cat trade_log.csv
+///////////////////////////////////////
+
+
+cd ~/Videos/delight-app/delight
+
+rm -rf build/
+flutter build apk --debug
+//////////////////////////////////////////
+
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+/////////////////////////////////////////////////////
+
+~/scripts/ubuntu-speedup.sh
+
+python bot7Paul2.py
+cat trade_log.csv
+ cd ~/trading-bots
+python bot9.py
+jupyter notebook
+scrcpy
+
+python seanBot2.py
+//////////////////////////////////////////
+
+flutter build apk --release
+
+/////////////////////////////////////////
+strip it
+//////////////////////////////////
+
+cd ~/Videos/delight-app
+
+zip -r delight-clean(1).zip delight/ \
+  -x "*/build/*" \
+  -x "*/.gradle/*" \
+  -x "*.dart_tool*" \
+  -x "*/.git/*" \
+  -x "*/node_modules/*" \
+  -x "*/.pub-cache/*"
+
+# Check size
+du -sh delight-clean(1).zip
+/////////////////////////////////
+
+
+if  cant find apk error check
+
+ find ~/Videos/delight-app/delight/build -name "*.apk" 2>/dev/null
+(openbb311) 
+ thembajsph  thembajsph-HP-ProBook-430-G2  ../delight-app/delight  
+(openbb311) 
+ thembajsph  thembajsph-HP-ProBook-430-G2  ../delight-app/delight  # Install directly (replace with actual path from above)
+(openbb311) 
+ thembajsph  thembajsph-HP-ProBook-430-G2  ../delight-app/delight  adb install ~/Videos/delight-app/delight/build/app/outputs/flutter-apk/app-debug.apk
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+adb: failed to stat /home/thembajsph/Videos/delight-app/delight/build/app/outputs/flutter-apk/app-debug.apk: No such file or directory
+(openbb311) 
+
+
+//////////////////////////////////////////////////////
+
+
+
+ thembajsph  thembajsph-HP-ProBook-430-G2  ../delight-app/delight  adb push ~/Videos/delight-app/delight/android/app/build/outputs/apk/debug/app-debug.apk /sdcard/Download/app-debug.apk
+
+~/Desktop/delight.apk
+
+adb push ~/Desktop/delight.apk /sdcard/Download/app-debug.apk
+
+///////////////////////////////////////////////////////
+
+
+copy to desktop
+# Copy APK to Desktop
+cp ~/Videos/delight-app/delight/android/app/build/outputs/apk/debug/app-debug.apk ~/Desktop/delight.apk
+
+///////////////////////////////////////////////////////////////////
+
+
+
+
+
+
+

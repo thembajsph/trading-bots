@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-05-20T16:36:34.314617",
+  "active_trades": [
+    {
+      "symbol": "DGXX",
+      "qty": 2000,
+      "entry_price": 7.24,
+      "take_price": 4.71,
+      "current_price": 7.699999809265137,
+      "pnl_percent": -6.35,
+      "confidence": 0,
+      "hold_days": 8
+    },
+    {
+      "symbol": "EVC",
+      "qty": 2000,
+      "entry_price": 8.59,
+      "take_price": 5.58,
+      "current_price": 7.739999771118164,
+      "pnl_percent": 9.9,
+      "confidence": 0,
+      "hold_days": 8
+    },
+    {
+      "symbol": "ALMU",
+      "qty": 1231,
+      "entry_price": 24.34,
+      "take_price": 15.82,
+      "current_price": 20.594999313354492,
+      "pnl_percent": 15.39,
+      "confidence": 0.675,
+      "hold_days": 2
+    },
+    {
+      "symbol": "TRT",
+      "qty": 1972,
+      "entry_price": 20.25,
+      "take_price": 13.16,
+      "current_price": 12.24429988861084,
+      "pnl_percent": 39.53,
+      "confidence": 0.725,
+      "hold_days": 2
+    }
+  ],
+  "closed_trades": [],
+  "stats": {
+    "active_count": 4,
+    "daily_orders": 0,
+    "max_daily_orders": 5
+  }
+}
